@@ -1,6 +1,5 @@
 package com.ibs.ficosota.domino.ficosota_api;
 
-import org.example.util.PromptUtils;
 import org.springframework.beans.factory.annotation.Value;
 
 import org.springframework.context.annotation.Configuration;
