@@ -4,6 +4,9 @@ target/
 !**/src/main/**/target/
 !**/src/test/**/target/
 
+## Notes Folder / DLL folder in this case
+**/DLL/
+
 ### STS ###
 .apt_generated
 .classpath
@@ -144,3 +147,4 @@ jspm_packages/
 
 ### Yarn Integrity file ###
 .yarn-integrity
+/DLL/

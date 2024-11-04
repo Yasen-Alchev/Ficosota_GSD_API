@@ -2,49 +2,75 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
 	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
 	<modelVersion>4.0.0</modelVersion>
+
 	<parent>
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
 		<version>3.3.4</version>
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
+
 	<groupId>com.ibs.ficosota.domino</groupId>
 	<artifactId>ficosota-api</artifactId>
-	<version>0.0.1-SNAPSHOT</version>
+	<version>1.0.0-SNAPSHOT</version>
 	<name>Ficosota API</name>
 	<description>Spring Boot Application with exposed API for Ficosota GSD</description>
+
 	<url/>
 	<licenses>
 		<license/>
 	</licenses>
+
 	<developers>
 		<developer/>
 	</developers>
+
 	<scm>
 		<connection/>
 		<developerConnection/>
 		<tag/>
 		<url/>
 	</scm>
+
 	<properties>
 		<java.version>17</java.version>
 	</properties>
 
-	<repositories>
-		<repository>
-			<id>local-repo</id>
-			<url>file://${project.basedir}/lib</url>
-			<snapshots>
-				<enabled>true</enabled>
-			</snapshots>
-		</repository>
-	</repositories>
-
 	<dependencies>
+		<!-- Jakarta XML WS API -->
+		<dependency>
+			<groupId>jakarta.xml.ws</groupId>
+			<artifactId>jakarta.xml.ws-api</artifactId>
+			<version>3.0.0</version>
+		</dependency>
+		<dependency>
+			<groupId>com.sun.xml.ws</groupId>
+			<artifactId>jaxws-rt</artifactId>
+			<version>3.0.0</version>
+			<scope>runtime</scope>
+		</dependency>
+
+		<dependency>
+			<groupId>org.junit.jupiter</groupId>
+			<artifactId>junit-jupiter</artifactId>
+			<version>5.8.2</version>
+			<scope>test</scope>
+		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter</artifactId>
 		</dependency>
+
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-web</artifactId>
+		</dependency>
+
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-websocket</artifactId>
+		</dependency>
+
 
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
@@ -53,51 +79,50 @@
 		</dependency>
 
 		<dependency>
-			<groupId>org.example</groupId>
-			<artifactId>ficosota_domino_dev</artifactId>
-			<version>1.0-SNAPSHOT</version>
-			<scope>system</scope>
-			<systemPath>${project.basedir}/lib/ficosota_domino_dev-1.0-SNAPSHOT.jar</systemPath>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-aop</artifactId>
 		</dependency>
 
-<!--		<dependency>-->
-<!--			<groupId>com.ibm.domino</groupId>-->
-<!--			<artifactId>Notes</artifactId>-->
-<!--			<version>1.0</version>-->
-<!--			<scope>system</scope>-->
-<!--			<systemPath>${project.basedir}/lib/Notes.jar</systemPath>-->
-<!--		</dependency>-->
-<!--		<dependency>-->
-<!--			<groupId>com.ibm.domino</groupId>-->
-<!--			<artifactId>lwpd.commons</artifactId>-->
-<!--			<version>1.0</version>-->
-<!--			<scope>system</scope>-->
-<!--			<systemPath>${project.basedir}/lib/lwpd.commons.jar</systemPath>-->
-<!--		</dependency>-->
-<!--		<dependency>-->
-<!--			<groupId>org.omg</groupId>-->
-<!--			<artifactId>corba-api</artifactId>-->
-<!--			<version>5.0.1</version>-->
-<!--			<scope>system</scope>-->
-<!--			<systemPath>${project.basedir}/lib/corba-api-5.0.1.jar</systemPath>-->
-<!--		</dependency>-->
-
+		<dependency>
+			<groupId>com.ibs</groupId>
+			<artifactId>ficosota_domino_dev</artifactId>
+			<version>1.0.0</version>
+		</dependency>
 
 	</dependencies>
 
 	<build>
 		<plugins>
 
+			<!-- Maven wrapper-->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-wrapper-plugin</artifactId>
+				<version>3.2.0</version>
+			</plugin>
+
+			<!-- Dependency tree mapper if needed -->
+<!--			<plugin>-->
+<!--				<groupId>org.apache.maven.plugins</groupId>-->
+<!--				<artifactId>maven-dependency-plugin</artifactId>-->
+<!--				<executions>-->
+<!--					<execution>-->
+<!--						<id>tree</id>-->
+<!--						<phase>package</phase>-->
+<!--						<goals>-->
+<!--							<goal>tree</goal>-->
+<!--						</goals>-->
+<!--					</execution>-->
+<!--				</executions>-->
+<!--			</plugin>-->
+
+			<!-- Package the whole app to jar -->
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
 				<configuration>
 					<mainClass>com.ibs.ficosota.domino.ficosota_api.FicosotaApiApplication</mainClass>
 					<layout>JAR</layout>
-					<includeSystemScope>true</includeSystemScope>
-					<jvmArguments>
-						-Djava.library.path="C:\Users\yalchev\IdeaProjects\Spring_Ficosota\DLL"
-					</jvmArguments>
 				</configuration>
 				<executions>
 					<execution>
@@ -108,27 +133,37 @@
 				</executions>
 			</plugin>
 
+			<!-- Install the local jars to the local maven repo -->
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
-				<artifactId>maven-antrun-plugin</artifactId>
+				<artifactId>maven-install-plugin</artifactId>
+				<version>2.5.2</version>
 				<executions>
 					<execution>
-						<id>copy-dlls</id>
-						<phase>prepare-package</phase>
+						<id>install-notes-jar</id>
+						<phase>validate</phase>
 						<configuration>
-							<target>
-								<copy todir="${project.build.directory}/classes/BOOT-INF/lib">
-									<fileset dir="C:\Users\yalchev\IdeaProjects\Spring_Ficosota\DLL">
-										<include name="*.dll"/>
-									</fileset>
-								</copy>
-							</target>
+							<file>${project.basedir}/lib/ficosota_domino_dev-1.0.0.jar</file>
+							<groupId>com.ibs</groupId>
+							<artifactId>ficosota_domino_dev</artifactId>
+							<version>1.0.0</version>
+							<packaging>jar</packaging>
+							<generatePom>true</generatePom>
 						</configuration>
 						<goals>
-							<goal>run</goal>
+							<goal>install-file</goal>
 						</goals>
 					</execution>
 				</executions>
+			</plugin>
+
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-surefire-plugin</artifactId>
+				<version>2.22.2</version>
+				<configuration>
+					<argLine>-Djava.library.path=${project.basedir}/DLL</argLine>
+				</configuration>
 			</plugin>
 
 		</plugins>

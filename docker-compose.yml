@@ -1,0 +1,30 @@
+version: '3.8'
+
+services:
+  debug_app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    volumes:
+      - "C:/Program Files/HCL/Notes/jvm:/opt/ibm/semeru/jvm"    # set the locations to your notes/jvm
+      - "C:/Users/yalchev/IdeaProjects/Spring_Ficosota/Ficosota_GSD_API/DLL:/app/DLL"   # set the location to your DLL folder
+    environment:
+      DEBIAN_FRONTEND: "noninteractive"
+      WINEPREFIX: "/opt/windows_jvm"
+      WINEARCH: "win64"
+      WINEDEBUG: "-all"
+      WINE_LARGE_ADDRESS_AWARE: "1"
+      WINE_HEAP_DELAY_FREE: "1"
+
+      BASE_DIR: "/app"   # If you change you have to update Dockerfile's env copy with the same value
+      DOMINO_NOTES_DIR: "/app/DLL"  # path to DLL from base_dir
+
+      # User has to set the following values
+      DOMINO_DB_NAME: "xxxxxxx"   # set your db name
+      DOMINO_SERVER: "DEVXW/DEV"   # set your server
+      DOMINO_PASSWORD: "mypassword"  # set your password
+
+    stdin_open: true  # Keep stdin open for debugging if needed
+    tty: true         # Enable tty for interactive session

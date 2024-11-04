@@ -1,17 +1,16 @@
-package com.ibs.ficosota.domino.ficosota_api;
+package com.ibs.ficosota.domino.ficosota_api.config;
 
 import org.springframework.beans.factory.annotation.Value;
 
 import org.springframework.context.annotation.Configuration;
 import jakarta.annotation.PostConstruct;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
+
 
 @Configuration
-public class DominoPluginConfig
+@Component
+public class EnvironmentConfig
 {
-    private static final Logger logger = LoggerFactory.getLogger(DominoPluginConfig.class);
-
     @Value("${domino.db.name}")
     private String dbName;
 
@@ -32,13 +31,13 @@ public class DominoPluginConfig
 
     @PostConstruct
     public void logConfig() {
-        logger.info("DominoConfig loaded with values:");
-        logger.info("dbName: {}", dbName);
-        logger.info("serverName: {}", serverName);
-        logger.info("password: {}", password.isEmpty() ? "Empty string" : "Not empty (length: " + password.length() + ")");
-        logger.info("notesDir: {}", notesDir);
-        logger.info("notesIni: {}", notesIni);
-        logger.info("notesData: {}", notesData);
+        System.out.println("DominoConfig loaded with values:");
+        System.out.println("dbName: " + dbName);
+        System.out.println("serverName: " + serverName);
+        System.out.println("password: " + (password.isEmpty() ? "Empty string" : "Not empty (length: " + password.length() + ")"));
+        System.out.println("notesDir: " + notesDir);
+        System.out.println("notesIni: " + notesIni);
+        System.out.println("notesData: " + notesData);
     }
 
     public String getDbName() {

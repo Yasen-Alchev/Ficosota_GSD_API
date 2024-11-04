@@ -1,41 +1,92 @@
-To run the application you have to set the JAVA_HOME first:
+# Prerequisites
+
+**Set JAVA_HOME:** To run the application, you must first set **JAVA_HOME** to point to your Java installation in HCL Notes and add it to your **PATH**
+
 ```
 set JAVA_HOME=C:\Program Files\HCL\Notes\jvm
 set PATH=%JAVA_HOME%\bin;%PATH%
 ```
 
-Then you can use the following command to run the application:
+**Configure Application Secrets:** Create a file named **application-secret.properties** in the **src/main/resources director**y with the following contents:
+
 ```
-mvn spring-boot:run -X -Djava.library.path="C:\Users\yalchev\IdeaProjects\Spring_Ficosota\DLL"
+DOMINO_DB_NAME=server/db.nsf        # Replace with your actual Domino DB path
+DOMINO_SERVER=DEVxW/DEV             # Replace with your server name
+DOMINO_PASSWORD=your_password       # Set your password here (no quotes)
+DOMINO_NOTES_DIR=C:/path/to/DLL     # Replace with your actual DLL path
 ```
 
-Also you have to specify your server in the 
+# Running the Application Locally
 
+**Option 1:** Using Maven Wrapper
+1. Set up **JAVA_HOME** and **PATH** as described in the prerequisites.
+2. Run the application with the Maven command:
 
-And your password you have to put inside a file: application-secret.properties
-you can define the password in the following way:
-DOMINO_PASSWORD=*******     (Do you put quotes!!!)
+```
+mvnw.cmd spring-boot:run -X -Djava.library.path="C:/path/to/DLL"
+```
+
+**Option 2:** Running the JAR File
+1. Build the project without running tests:
+
+```
+mvnw.cmd clean package -DskipTests
+```
+
+2. Set up **JAVA_HOME** and **PATH** as described in the prerequisites.
+3. Run the JAR file:
+
+```
+java -Djava.library.path="C:/path/to/DLL" -jar target/ficosota-api-1.0.0.jar
+```
+
+**Note:** In your IDE, set the working directory to $MODULE_WORKING_DIR$ in the runtime configurations.
+
+# Docker Setup
+## Building the Docker Image
+
+To build the Docker image, use the following command in the project root:
+
+```
+docker build -t ficosota_server .
+```
+
+## Running the Docker Container
+
+To run the Docker container with the DLL directory mounted as a volume:
+
+```
+docker run -d -v C:/path/to/DLL:/app/DLL -p 8080:8080 --name ficosota_server ficosota_server
+```
+
+## Docker Application Secrets
+
+Ensure that the secrets file **application-secret.properties** for Docker contains the following entries:
 
 ```
 DOMINO_DB_NAME=server/db.nsf
-DOMINO_SERVER=DEVxW/DEV example server
-DOMINO_PASSWORD=password
-DOMINO_NOTES_DIR=C:/Users/joe/IdeaProjects/Spring_Ficosota/DLL
+DOMINO_SERVER=DEVxW/DEV
+DOMINO_PASSWORD=your_password
+DOMINO_NOTES_DIR=C:/path/to/DLL
 ```
 
-set working directory to: $MODULE_WORKING_DIR$   in the runtime configurations
+## Scripts
+### Windows Run Script (run.bat)
 
+This script sets up the environment for running the application on Windows. It sets the **JAVA_HOME** and **PATH** and then starts the application.
 
-To create package without running tests: 
+**Usage:** Just double-click run.bat or run it from the command prompt.
+
+### Linux/Mac Run Script (run.sh)
+
+This script does the same for Linux and Mac environments, setting the **JAVA_HOME** and **PATH** and starting the application.
+**Usage:** Run the script from the terminal:
+
 ```
-mvn clean package -DskipTests
+chmod +x run.sh  # Make the script executable
+./run.sh          # Run the script
 ```
 
-How to run:
-Set up the JAVA_HOME and PATH using the command mentioned earlier and run:
+### Building Scripts
 
-```
-java -Djava.library.path="C:\Users\yalchev\IdeaProjects\Spring_Ficosota\DLL" -jar target\ficosota-api-0.0.1-SNAPSHOT.jar 
-```
-
-
+Both scripts automatically use Maven Wrapper (mvnw) for building and running the application. Make sure to have the necessary permissions to execute them.
