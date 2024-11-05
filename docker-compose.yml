@@ -10,6 +10,7 @@ services:
     volumes:
       - "C:/Program Files/HCL/Notes/jvm:/opt/ibm/semeru/jvm"    # set the locations to your notes/jvm
       - "C:/Users/yalchev/IdeaProjects/Spring_Ficosota/Ficosota_GSD_API/DLL:/app/DLL"   # set the location to your DLL folder
+      - "./src/main/resources/application-secrets.properties:/app/application-secrets.properties"
     environment:
       DEBIAN_FRONTEND: "noninteractive"
       WINEPREFIX: "/opt/windows_jvm"
@@ -17,14 +18,9 @@ services:
       WINEDEBUG: "-all"
       WINE_LARGE_ADDRESS_AWARE: "1"
       WINE_HEAP_DELAY_FREE: "1"
-
       BASE_DIR: "/app"   # If you change you have to update Dockerfile's env copy with the same value
       DOMINO_NOTES_DIR: "/app/DLL"  # path to DLL from base_dir
-
-      # User has to set the following values
-      DOMINO_DB_NAME: "xxxxxxx"   # set your db name
-      DOMINO_SERVER: "DEVXW/DEV"   # set your server
-      DOMINO_PASSWORD: "mypassword"  # set your password
+      SPRING_CONFIG_ADDITIONAL_LOCATION: "file:/app/application-secrets.properties"  # add env variables from the mounted file
 
     stdin_open: true  # Keep stdin open for debugging if needed
     tty: true         # Enable tty for interactive session

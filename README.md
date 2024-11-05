@@ -10,10 +10,11 @@ set PATH=%JAVA_HOME%\bin;%PATH%
 **Configure Application Secrets:** Create a file named **application-secret.properties** in the **src/main/resources director**y with the following contents:
 
 ```
-DOMINO_DB_NAME=server/db.nsf        # Replace with your actual Domino DB path
-DOMINO_SERVER=DEVxW/DEV             # Replace with your server name
-DOMINO_PASSWORD=your_password       # Set your password here (no quotes)
-DOMINO_NOTES_DIR=C:/path/to/DLL     # Replace with your actual DLL path
+DOMINO_DB_NAME=server/db.nsf                            # Replace with your actual Domino DB path
+DOMINO_SERVER=DEVxW/DEV                                 # Replace with your server name
+DOMINO_PASSWORD=your_password                           # Set your password here (no quotes)
+DOMINO_NOTES_DIR=C:/path/to/DLL                         # Replace with your actual DLL path
+DOMINO_NOTES_JVM_DIR=C:/Program Files/HCL/Notes/jvm     # Replace with your actual HCL jvm path
 ```
 
 # Running the Application Locally
@@ -40,7 +41,7 @@ mvnw.cmd clean package -DskipTests
 java -Djava.library.path="C:/path/to/DLL" -jar target/ficosota-api-1.0.0.jar
 ```
 
-**Note:** In your IDE, set the working directory to $MODULE_WORKING_DIR$ in the runtime configurations.
+**Note:** In your IDE, set the working directory to \$MODULE_WORKING_DIR\$ in the runtime configurations and again in the runtime configurations set as VM options the -Djava.library.path=your DLL folder path
 
 # Docker Setup
 ## Building the Docker Image
@@ -56,7 +57,7 @@ docker build -t ficosota_server .
 To run the Docker container with the DLL directory mounted as a volume:
 
 ```
-docker run -d -v C:/path/to/DLL:/app/DLL -p 8080:8080 --name ficosota_server ficosota_server
+docker run -d -e JAVA_OPTS="-Djava.library.path=C:\\\\DLL" -v C:/path/to/DLL:/app/DLL -v "C:/Program Files/HCL/Notes/jvm:/opt/windows_jvm/drive_c/java/jvm" -p 8080:8080  --add-host=host.docker.internal:host-gateway --name ficosota_server ficosota_server
 ```
 
 ## Docker Application Secrets
@@ -67,7 +68,6 @@ Ensure that the secrets file **application-secret.properties** for Docker contai
 DOMINO_DB_NAME=server/db.nsf
 DOMINO_SERVER=DEVxW/DEV
 DOMINO_PASSWORD=your_password
-DOMINO_NOTES_DIR=C:/path/to/DLL
 ```
 
 ## Scripts
