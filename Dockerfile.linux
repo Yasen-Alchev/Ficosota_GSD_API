@@ -1,0 +1,53 @@
+# Use IBM Semeru JDK as the base image
+FROM ibm-semeru-runtimes:open-17-jdk
+
+# Install required tools and dependencies
+RUN apt-get update && apt-get install -y \
+    binutils \
+    libx11-6 \
+    libxext6 \
+    libfontconfig1 \
+    libxi6 \
+    libxtst6 \
+    libxrender1 \
+    libxfixes3 \
+    libxcursor1 \
+    libxinerama1 \
+    libfreetype6 \
+    libglib2.0-0 \
+    libnss3 \
+    libnspr4 \
+    tzdata \
+    && rm -rf /var/lib/apt/lists/*
+
+# Set the base directory and Domino environment
+ENV BASE_DIR=/app \
+    LD_LIBRARY_PATH=/app/DLL:/usr/lib:/lib:/lib64
+
+# Create notes user and group
+RUN groupadd -r notes && \
+    useradd -r -g notes -d $BASE_DIR notes
+
+# Create directories with proper ownership
+RUN mkdir -p $BASE_DIR/DLL/ $BASE_DIR/DLL/Data && \
+    chown -R notes:notes $BASE_DIR
+
+# Copy the application JAR
+COPY --chown=notes:notes target/ficosota-api-1.0.0-SNAPSHOT.jar $BASE_DIR/
+
+WORKDIR $BASE_DIR
+
+# Give notes user access to necessary directories
+RUN chown -R notes:notes /app
+USER notes
+
+# Configure Java command
+ENTRYPOINT ["java", \
+     "-Djava.library.path=/app/DLL", \
+     "-Dfile.encoding=UTF-8", \
+     "-Duser.timezone=Europe/Sofia", \
+     "-Duser.country=BG", \
+     "-Duser.language=bg", \
+     "-Dcom.ibm.notes.java.loadNative=true", \
+     "-jar", \
+     "/app/ficosota-api-1.0.0-SNAPSHOT.jar"]

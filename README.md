@@ -90,3 +90,4 @@ chmod +x run.sh  # Make the script executable
 ### Building Scripts
 
 Both scripts automatically use Maven Wrapper (mvnw) for building and running the application. Make sure to have the necessary permissions to execute them.
+
