@@ -1,93 +1,200 @@
-# Prerequisites
+# Ficosota Global Service Desk - Spring Boot API
 
-**Set JAVA_HOME:** To run the application, you must first set **JAVA_HOME** to point to your Java installation in HCL Notes and add it to your **PATH**
+## Overview
+A Spring Boot application providing REST API endpoints for interacting with HCL Domino (.nsf) databases. This application utilizes the Ficosota Global Service Desk Java Extension (ficosota_domino_dev) for database operations and serves as a modern interface to legacy HCL Domino systems.
 
-```
-set JAVA_HOME=C:\Program Files\HCL\Notes\jvm
+## Prerequisites
+
+### Java Environment
+- **Required**: IBM Semeru JDK 17 or higher
+- One of the following:
+    - The provided DLL folder containing essential Domino libraries (recommended)
+    - A local HCL Notes installation (not recommended for production)
+
+### Required Dependencies
+#### Core Extension Library
+The application requires the ficosota_domino_dev JAR (Java Extension for HCL Domino) in the `lib` folder:
+1. Place `ficosota_domino_dev-1.0.0.jar` in the project's `lib` folder
+2. In IntelliJ IDEA:
+    - Mark the `lib` folder as a library root
+    - Add to project modules: File → Project Structure → Modules → Dependencies → Add → Library
+
+### Environment Setup
+Configuration varies based on your deployment environment:
+
+#### Development Environment
+```bash
+# Windows
+set JAVA_HOME=/path/to/semeru/jdk17
 set PATH=%JAVA_HOME%\bin;%PATH%
+
+# Linux/Unix
+export JAVA_HOME=/path/to/semeru/jdk17
+export PATH=$JAVA_HOME/bin:$PATH
 ```
 
-**Configure Application Secrets:** Create a file named **application-secret.properties** in the **src/main/resources director**y with the following contents:
+## Configuration
 
-```
-DOMINO_DB_NAME=server/db.nsf                            # Replace with your actual Domino DB path
-DOMINO_SERVER=DEVxW/DEV                                 # Replace with your server name
-DOMINO_PASSWORD=your_password                           # Set your password here (no quotes)
-DOMINO_NOTES_DIR=C:/path/to/DLL                         # Replace with your actual DLL path
-DOMINO_NOTES_JVM_DIR=C:/Program Files/HCL/Notes/jvm     # Replace with your actual HCL jvm path
-```
+### Application Properties
+The application uses a three-tier configuration approach:
 
-# Running the Application Locally
+1. **Base Configuration** (`application.properties`):
+```properties
+spring.config.import=optional:application-secret.properties
 
-**Option 1:** Using Maven Wrapper
-1. Set up **JAVA_HOME** and **PATH** as described in the prerequisites.
-2. Run the application with the Maven command:
+spring.application.name=Ficosota API
+spring.application.version=1.0
 
-```
-mvnw.cmd spring-boot:run -X -Djava.library.path="C:/path/to/DLL"
-```
+domino.db.name=${DOMINO_DB_NAME:}
+domino.server.name=${DOMINO_SERVER:}
+domino.password=${DOMINO_PASSWORD:}
+domino.notes.dir=${DOMINO_NOTES_DIR:}
+domino.notes.ini=${domino.notes.dir}/notes.ini
+domino.notes.data=${domino.notes.dir}/Data
 
-**Option 2:** Running the JAR File
-1. Build the project without running tests:
-
-```
-mvnw.cmd clean package -DskipTests
+logging.level.root=INFO
+logging.level.com.ibs.ficosota.domino=DEBUG
+logging.level.org.springframework=INFO
+logging.pattern.console=%d{yyyy-MM-dd HH:mm:ss} - %msg%n
 ```
 
-2. Set up **JAVA_HOME** and **PATH** as described in the prerequisites.
-3. Run the JAR file:
-
-```
-java -Djava.library.path="C:/path/to/DLL" -jar target/ficosota-api-1.0.0.jar
-```
-
-**Note:** In your IDE, set the working directory to \$MODULE_WORKING_DIR\$ in the runtime configurations and again in the runtime configurations set as VM options the -Djava.library.path=your DLL folder path
-
-# Docker Setup
-## Building the Docker Image
-
-To build the Docker image, use the following command in the project root:
-
-```
-docker build -t ficosota_server .
-```
-
-## Running the Docker Container
-
-To run the Docker container with the DLL directory mounted as a volume:
-
-```
-docker run -d -e JAVA_OPTS="-Djava.library.path=C:\\\\DLL" -v C:/path/to/DLL:/app/DLL -v "C:/Program Files/HCL/Notes/jvm:/opt/windows_jvm/drive_c/java/jvm" -p 8080:8080  --add-host=host.docker.internal:host-gateway --name ficosota_server ficosota_server
-```
-
-## Docker Application Secrets
-
-Ensure that the secrets file **application-secret.properties** for Docker contains the following entries:
-
-```
-DOMINO_DB_NAME=server/db.nsf
+2. **Secret Configuration** (`application-secret.properties`):
+```properties
+DOMINO_DB_NAME=serer/name.nsf
 DOMINO_SERVER=DEVxW/DEV
 DOMINO_PASSWORD=your_password
+DOMINO_NOTES_DIR=/path/to/DLL/folder
 ```
 
-## Scripts
-### Windows Run Script (run.bat)
-
-This script sets up the environment for running the application on Windows. It sets the **JAVA_HOME** and **PATH** and then starts the application.
-
-**Usage:** Just double-click run.bat or run it from the command prompt.
-
-### Linux/Mac Run Script (run.sh)
-
-This script does the same for Linux and Mac environments, setting the **JAVA_HOME** and **PATH** and starting the application.
-**Usage:** Run the script from the terminal:
-
-```
-chmod +x run.sh  # Make the script executable
-./run.sh          # Run the script
+3. **Docker Environment** (`.env`):
+```properties
+NOTES_JVM_PATH=/path/to/notes/jvm
+DLL_PATH=/path/to/dll/folder
+SECRETS_PATH=/path/to/application-secrets.properties
+BASE_DIR=/app
+DOMINO_NOTES_DIR=/app/DLL
+DOMINO_HOST=your.domino.host
+DOMINO_IP=your.domino.ip
 ```
 
-### Building Scripts
+⚠️ **Security Warning**: Never commit sensitive files:
+- `application-secret.properties`
+- `.env`
+- Any files containing credentials or private configurations
 
-Both scripts automatically use Maven Wrapper (mvnw) for building and running the application. Make sure to have the necessary permissions to execute them.
+## Build System
 
+### Maven Wrapper
+The project includes Maven Wrapper for consistent builds:
+
+```bash
+# Windows
+.\mvnw.cmd clean install
+.\mvnw.cmd test
+.\mvnw.cmd package -DskipTests
+
+# Linux/Mac
+chmod +x mvnw
+./mvnw clean install
+./mvnw test
+./mvnw package -DskipTests
+```
+
+### Convenience Scripts
+Platform-specific scripts for common operations:
+
+#### Windows
+- `build.bat`: Builds the application
+- `run.bat`: Runs the built application
+
+#### Linux/Unix
+- `build.sh`: Builds the application
+- `run.sh`: Runs the built application
+
+⚠️ **Important**: Review and update environment variables in these scripts before running.
+
+## Running the Application
+
+### Local Development
+#### Option A: Using Maven Wrapper
+```bash
+./mvnw spring-boot:run -Djava.library.path="/path/to/DLL"
+```
+
+#### Option B: Using JAR
+```bash
+./mvnw clean package -DskipTests
+java -Djava.library.path="/path/to/DLL" -jar target/ficosota-api-1.0.0-SNAPSHOT.jar
+```
+
+#### IntelliJ IDEA Configuration
+1. Edit Run Configuration
+2. Set Working directory: `$MODULE_WORKING_DIR$`
+3. Add VM options: `-Djava.library.path=/path/to/DLL`
+4. Ensure application-secret.properties is in the classpath
+
+### Docker Deployment
+
+#### Available Dockerfiles
+The project provides two specialized Dockerfiles:
+- `Dockerfile.linux`: For Linux deployments using native .so libraries
+- `Dockerfile.wine`: For Linux deployments using Wine to run Windows .dll files
+
+#### Docker Compose
+The recommended deployment method using `docker-compose.yaml`:
+
+```bash
+# Start with Linux configuration
+docker-compose --profile linux up -d
+
+# Start with Wine configuration (default)
+docker-compose up -d
+
+# Rebuild and start
+docker-compose up --build -d
+
+# Stop services
+docker-compose down
+```
+
+The docker-compose.yaml supports two profiles:
+- `default`: Uses Wine-based container
+- `linux`: Uses native Linux libraries
+
+## Troubleshooting
+
+### Common Issues
+1. **Library Path Issues**
+    - Ensure `-Djava.library.path` points to the correct DLL/SO directory
+    - Verify file permissions on the library directory
+    - Check that all required libraries are present
+
+2. **Configuration Problems**
+    - Verify all required properties are set in application-secret.properties
+    - Check environment variable substitution in Docker environments
+    - Ensure notes.ini is properly configured with correct paths
+
+3. **Docker-specific Issues**
+    - Verify volume mounts for JVM and DLL directories
+    - Check host network configuration for Domino server access
+    - Ensure correct profile is selected for your deployment
+
+4. **JVM Compatibility**
+    - Verify IBM Semeru JDK 17+ is being used
+    - Check for conflicts with other installed JVMs
+    - Validate JAVA_HOME settings
+
+## Contributing
+1. Follow the established project structure
+2. Test with IBM Semeru JDK 17
+3. Verify compatibility with both Linux and Windows environments
+4. Test both Docker deployment options
+5. Update documentation for new features or changes
+6. Never commit sensitive configuration files
+7. Use the provided .gitignore patterns
+
+## Notes
+- The DLL folder cannot be included in the repository due to licensing restrictions
+- Contact the development team for access to the required DLL/SO files
+- Regular backups of the DLL folder are recommended
+- Keep notes.ini configurations minimal and documented
