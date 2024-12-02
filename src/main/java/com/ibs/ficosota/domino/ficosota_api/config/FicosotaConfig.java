@@ -8,6 +8,7 @@ import com.ibs.service.DominoService;
 import com.ibs.session.DominoSessionManager;
 import com.ibs.util.DominoConfigurator;
 import jakarta.annotation.PreDestroy;
+import lotus.domino.Database;
 import lotus.domino.NotesThread;
 import lotus.domino.Session;
 import lotus.domino.NotesException;
@@ -99,3 +100,4 @@ public class FicosotaConfig {
         }
     }
 }
+

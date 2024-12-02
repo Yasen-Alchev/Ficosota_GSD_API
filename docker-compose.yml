@@ -1,6 +1,6 @@
 services:
   wine_server_app:
-    profiles: ["default"]
+    profiles: ["wine"]
     build:
       context: .
       dockerfile: Dockerfile.wine
@@ -10,8 +10,7 @@ services:
       - "8080:8080"
     volumes:
       - "${NOTES_JVM_PATH}:/opt/ibm/semeru/jvm"
-      - "${DLL_PATH}:/app/DLL"
-      - "${SECRETS_PATH}:/app/application-secrets.properties"
+      - "${DOMINO_NOTES_DIR}:/app/DLL"
     environment:
       DEBIAN_FRONTEND: "noninteractive"
       WINEPREFIX: "/opt/windows_jvm"
@@ -19,9 +18,12 @@ services:
       WINEDEBUG: "-all"
       WINE_LARGE_ADDRESS_AWARE: "1"
       WINE_HEAP_DELAY_FREE: "1"
-      BASE_DIR: "${BASE_DIR}"
-      DOMINO_NOTES_DIR: "${DOMINO_NOTES_DIR}"
-      SPRING_CONFIG_ADDITIONAL_LOCATION: "file:/app/application-secrets.properties"
+      BASE_DIR: "/app"
+      DOMINO_NOTES_DIR: "/app/DLL"
+      REDIS_HOST: "${REDIS_HOST_DOCKER}"
+      REDIS_PORT: "${REDIS_PORT}"
+    networks:
+      - app-network
     stdin_open: true
     tty: true
 
@@ -35,13 +37,33 @@ services:
     ports:
       - "8080:8080"
     volumes:
-      - "${DLL_PATH}:/app/DLL"
-      - "${SECRETS_PATH}:/app/application-secrets.properties"
+      - "${DOMINO_NOTES_DIR}:/app/DLL"
     extra_hosts:
       - "${DOMINO_HOST}:${DOMINO_IP}"
     environment:
-      BASE_DIR: "${BASE_DIR}"
-      DOMINO_NOTES_DIR: "${DOMINO_NOTES_DIR}"
-      SPRING_CONFIG_ADDITIONAL_LOCATION: "file:/app/application-secrets.properties"
+      BASE_DIR: "/app"
+      DOMINO_NOTES_DIR: "/app/DLL"
+      REDIS_HOST: "${REDIS_HOST_DOCKER}"
+      REDIS_PORT: "${REDIS_PORT}"
+    networks:
+      - app-network
     stdin_open: true
     tty: true
+
+  redis:
+    profiles: ["redis"]
+    image: redis:latest
+    command: redis-server /usr/local/etc/redis/redis.conf
+    volumes:
+      - ./config/redis.conf:/usr/local/etc/redis/redis.conf
+      - ./redis-data:/data
+    ports:
+      - "${REDIS_PORT}:6379"
+
+    networks:
+      - app-network
+
+networks:
+  app-network:
+    driver: bridge
+

@@ -70,10 +70,8 @@ DOMINO_NOTES_DIR=/path/to/DLL/folder
 ```properties
 NOTES_JVM_PATH=/path/to/notes/jvm
 DLL_PATH=/path/to/dll/folder
-SECRETS_PATH=/path/to/application-secrets.properties
-BASE_DIR=/app
 DOMINO_NOTES_DIR=/app/DLL
-DOMINO_HOST=your.domino.host
+DOMINO_SERVER=your.domino.server
 DOMINO_IP=your.domino.ip
 ```
 
@@ -140,26 +138,38 @@ The project provides two specialized Dockerfiles:
 - `Dockerfile.linux`: For Linux deployments using native .so libraries
 - `Dockerfile.wine`: For Linux deployments using Wine to run Windows .dll files
 
+#### Docker Compose Profiles
+The project supports flexible deployment configurations through Docker Compose profiles:
+
+1. **Container Type Profiles:**
+   - `wine`: Uses Wine-based container for Windows DLL compatibility
+   - `linux`: Uses native Linux libraries
+
+2. **Redis Profile:**
+   - `redis`: Adds Redis caching with AOF persistence
+
 #### Docker Compose
 The recommended deployment method using `docker-compose.yaml`:
 
 ```bash
-# Start with Linux configuration
+# Run with Wine and Redis
+docker-compose --profile wine --profile redis up -d
+
+# Run with Linux and Redis
+docker-compose --profile linux --profile redis up -d
+
+# Run Wine container only
+docker-compose --profile wine up -d
+
+# Run Linux container only
 docker-compose --profile linux up -d
 
-# Start with Wine configuration (default)
-docker-compose up -d
-
 # Rebuild and start
-docker-compose up --build -d
+docker-compose --profile <profile-name> up --build -d
 
 # Stop services
 docker-compose down
 ```
-
-The docker-compose.yaml supports two profiles:
-- `default`: Uses Wine-based container
-- `linux`: Uses native Linux libraries
 
 ## Troubleshooting
 
