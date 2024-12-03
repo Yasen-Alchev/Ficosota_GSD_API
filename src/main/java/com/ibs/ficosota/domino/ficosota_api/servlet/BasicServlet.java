@@ -34,7 +34,6 @@ public class BasicServlet {
     private final DominoRedisCache dominoRedisCache;
     private final TestService testService;
 
-
     @Autowired
     private RedisTemplate<String, Object> redisTemplate;
 
@@ -54,7 +53,8 @@ public class BasicServlet {
                 return ResponseEntity.ok(document);
             }
             return ResponseEntity.notFound().build();
-        } catch (Exception e) {
+        }
+        catch (Exception e) {
             logger.error("Error retrieving document {}: {}", docId, e.getMessage());
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
@@ -131,7 +131,8 @@ public class BasicServlet {
         try {
             List<Map<String, String>> requests = testService.getRequests();
             return ResponseEntity.ok(requests);
-        } catch (Exception e) {
+        }
+        catch (Exception e) {
             logger.error("Error retrieving requests: {}", e.getMessage());
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
@@ -152,7 +153,8 @@ public class BasicServlet {
                     .collect(Collectors.toList());
 
             return ResponseEntity.ok(result);
-        } catch (Exception e) {
+        }
+        catch (Exception e) {
             logger.error("Error retrieving documents: {}", e.getMessage(), e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(Collections.emptyList());
@@ -164,7 +166,8 @@ public class BasicServlet {
         try {
             List<CacheableDocumentDTO> myRequests = testService.getMyRequests();
             return ResponseEntity.ok(myRequests);
-        } catch (Exception e) {
+        }
+        catch (Exception e) {
             logger.error("Error retrieving my requests: {}", e.getMessage());
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
@@ -175,7 +178,8 @@ public class BasicServlet {
         try {
             List<CacheableDocumentDTO> requestsForMe = testService.getRequestsForMe();
             return ResponseEntity.ok(requestsForMe);
-        } catch (Exception e) {
+        }
+        catch (Exception e) {
             logger.error("Error retrieving requests for me: {}", e.getMessage());
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
@@ -186,7 +190,8 @@ public class BasicServlet {
         try {
             List<CacheableDocumentDTO> requestsFromMe = testService.getRequestsFromMe();
             return ResponseEntity.ok(requestsFromMe);
-        } catch (Exception e) {
+        }
+        catch (Exception e) {
             logger.error("Error retrieving requests from me: {}", e.getMessage());
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
@@ -208,7 +213,8 @@ public class BasicServlet {
                     .collect(Collectors.toList());
 
             return ResponseEntity.ok(result);
-        } catch (Exception e) {
+        }
+        catch (Exception e) {
             logger.error("Error retrieving reports", e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
@@ -230,7 +236,8 @@ public class BasicServlet {
                 logger.info("Cleared {} keys from Redis", keys.size());
             }
             return ResponseEntity.ok("Redis cache completely cleared");
-        } catch (Exception e) {
+        }
+        catch (Exception e) {
             logger.error("Error clearing cache", e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body("Error clearing cache: " + e.getMessage());
@@ -293,7 +300,8 @@ public class BasicServlet {
             }
 
             return ResponseEntity.ok(changes);
-        } catch (Exception e) {
+        }
+        catch (Exception e) {
             logger.error("Failed to fetch changes: {}", e.getMessage(), e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
@@ -330,7 +338,8 @@ public class BasicServlet {
                 return ResponseEntity.noContent().build();
             }
             return ResponseEntity.ok(documents);
-        } catch (Exception e) {
+        }
+        catch (Exception e) {
             logger.error("Failed to fetch documents by UNIDs", e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
@@ -402,7 +411,8 @@ public class BasicServlet {
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(result.toString());
 
-        } catch (Exception e) {
+        }
+        catch (Exception e) {
             logger.error("Error retrieving documents", e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body("[]");
@@ -439,32 +449,12 @@ public class BasicServlet {
             }
 
             return ResponseEntity.ok(result);
-        } catch (Exception e) {
+        }
+        catch (Exception e) {
             logger.error("Error retrieving documents", e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
     }
-
-
-    // general exception handler
-    @ControllerAdvice
-    static class GlobalExceptionHandler {
-        @ExceptionHandler(Exception.class)
-        public ResponseEntity<String> handleException(Exception e) {
-            logger.error("Unexpected error", e);
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("An unexpected error occurred");
-        }
-
-        @ExceptionHandler(NotesException.class)
-        public ResponseEntity<String> handleNotesException(NotesException e) {
-            logger.error("Notes error", e);
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("A Domino error occurred");
-        }
-    }
-
-
 
     @PostMapping("/document")
     public ResponseEntity<String> createDocument(@RequestBody DocumentDTO documentDTO) {  // Change IDocumentDTO to DocumentDTO
