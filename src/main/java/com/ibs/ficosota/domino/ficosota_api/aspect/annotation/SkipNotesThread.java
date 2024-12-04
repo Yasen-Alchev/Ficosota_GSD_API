@@ -1,4 +1,4 @@
-package com.ibs.ficosota.domino.ficosota_api.aspect;
+package com.ibs.ficosota.domino.ficosota_api.aspect.annotation;
 
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
