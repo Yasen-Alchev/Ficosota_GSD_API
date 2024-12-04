@@ -3,13 +3,12 @@ package com.ibs.ficosota.domino.ficosota_api.config;
 import com.ibs.controller.DominoController;
 import com.ibs.dao.DominoDAO;
 import com.ibs.exception.DominoException;
-import com.ibs.ficosota.domino.ficosota_api.factory.DominoSessionManagerFactory;
 import com.ibs.service.DominoService;
 import com.ibs.session.DominoSessionManager;
 import com.ibs.util.DominoConfigurator;
 import jakarta.annotation.PreDestroy;
-import lotus.domino.Database;
-import lotus.domino.NotesThread;
+import lombok.Getter;
+import lombok.extern.slf4j.Slf4j;
 import lotus.domino.Session;
 import lotus.domino.NotesException;
 import org.springframework.context.annotation.Bean;
@@ -19,7 +18,7 @@ import org.springframework.context.annotation.DependsOn;
 import java.io.IOException;
 import java.security.InvalidParameterException;
 
-
+@Slf4j
 @Configuration
 public class FicosotaConfig {
 
@@ -34,7 +33,7 @@ public class FicosotaConfig {
     @Bean
     public DominoConfigurator dominoConfigurator(EnvironmentConfig envConfig) throws DominoException, IOException {
         if (dominoConfigurator == null) {
-            System.out.println("Initializing DominoConfigurator");
+            log.info("Initializing DominoConfigurator");
 
             System.setProperty("NotesINI", envConfig.getNotesIni());
             System.setProperty("java.library.path", envConfig.getNotesDir());
@@ -60,11 +59,7 @@ public class FicosotaConfig {
         if (password == null || password.isBlank()) {
             throw new InvalidParameterException("Password is empty!");
         }
-
-        DominoSessionManagerFactory factory = new DominoSessionManagerFactory(password);
-        dominoSessionManager = factory.create();
-
-        return dominoSessionManager;
+        return DominoSessionManager.getInstance(password);
     }
 
     @Bean
@@ -76,7 +71,7 @@ public class FicosotaConfig {
     @Bean
     @DependsOn("dominoConfigurator")
     public DominoController dominoController(DominoService dominoService) {
-        System.out.println("Creating DominoController...");
+        log.info("Creating DominoController...");
         return new DominoController(dominoService);
     }
 
@@ -85,19 +80,18 @@ public class FicosotaConfig {
         if (dominoSessionManager != null) {
             try {
                 dominoSessionManager.cleanup();
-                System.out.println("Cleaned up DominoSessionManager.");
+                log.info("Cleaned up DominoSessionManager.");
             } catch (NotesException e) {
-                System.err.println("Failed to cleanup: " + e.getMessage());
+                log.error("Failed to cleanup DominoSessionManager: {}", e.getMessage());
             }
         }
         if (dominoConfigurator != null) {
             try {
                 dominoConfigurator.cleanup();
-                System.out.println("Cleaned up DominoConfigurator.");
+                log.info("Cleaned up DominoConfigurator.");
             } catch (NotesException e) {
-                System.err.println("Failed to cleanup: " + e.getMessage());
+                log.error("Failed to cleanup DominoConfigurator: {}", e.getMessage());
             }
         }
     }
 }
-

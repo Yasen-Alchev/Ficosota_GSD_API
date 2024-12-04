@@ -2,6 +2,7 @@ package com.ibs.ficosota.domino.ficosota_api;
 
 import com.ibs.session.DominoSessionManager;
 import com.ibs.util.DominoConfigurator;
+import lombok.extern.slf4j.Slf4j;
 import lotus.domino.NotesException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -11,7 +12,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.TestPropertySource;
 import static org.junit.jupiter.api.Assertions.*;
 
-
+@Slf4j
 @SpringBootTest(classes = FicosotaApiApplication.class)
 @TestPropertySource(locations = {
         "classpath:application.properties",
@@ -45,7 +46,7 @@ public class DominoSessionManagerTest {
         try {
             // Retrieve the session
             assertNotNull(sessionManager.getSession(), "Session should not be null.");
-            System.out.println("Session retrieved successfully: " + sessionManager.getSession());
+            log.info("Session retrieved successfully: {}", sessionManager.getSession());
         } catch (Exception e) {
             fail("Failed to retrieve session: " + e.getMessage());
         }
@@ -56,7 +57,7 @@ public class DominoSessionManagerTest {
         try {
             if(sessionManager != null) {
                 sessionManager.cleanup();
-                System.out.println("Session cleaned up successfully.");
+                log.info("Session cleaned up successfully.");
             }
         } catch (NotesException e) {
             fail("Failed to clean up DominoSessionManager: " + e.getMessage());

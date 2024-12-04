@@ -1,24 +1,23 @@
 package com.ibs.ficosota.domino.ficosota_api.model;
 
 import com.ibs.dto.DocumentDTO;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import lotus.domino.Document;
 import lotus.domino.NotesException;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.io.Serializable;
 import java.util.*;
-public class CacheableDocumentDTO implements Serializable {
-    private static Logger logger = LoggerFactory.getLogger(CacheableDocumentDTO.class);
-    private static final long serialVersionUID = 1L;
-    private Map<String, Object> cleanFields;
 
+@Slf4j
+@Data
+@NoArgsConstructor
+public class CacheableDocumentDTO implements Serializable {
+    private static final long serialVersionUID = 1L;
+    private Map<String, Object> cleanFields = new HashMap<>();
     private String unid;
     private String form;
-
-    public CacheableDocumentDTO() {
-        this.cleanFields = new HashMap<>();
-    }
 
     public static CacheableDocumentDTO fromDocument(Document doc) throws NotesException {
         CacheableDocumentDTO cacheableDto = new CacheableDocumentDTO();
@@ -46,7 +45,7 @@ public class CacheableDocumentDTO implements Serializable {
                 }
                 item.recycle();
             } catch (Exception e) {
-                logger.warn("Error processing item: {}", e.getMessage());
+                log.warn("Error processing item: {}", e.getMessage());
             }
         }
 
@@ -64,11 +63,11 @@ public class CacheableDocumentDTO implements Serializable {
                     fields.put(key, cleanedValue);
                 }
             } catch (Exception e) {
-                logger.warn("Error cleaning field {}: {}", key, e.getMessage());
+                log.warn("Error cleaning field {}: {}", key, e.getMessage());
             }
         });
 
-        cacheableDto.setFields(fields);
+        cacheableDto.setCleanFields(fields);
         return cacheableDto;
     }
 
@@ -113,7 +112,7 @@ public class CacheableDocumentDTO implements Serializable {
                     // Just get the string representation directly
                     return dt.toJavaDate(); // or dt.getTimeOnly() or dt.toString() depending on your needs
                 } catch (NotesException e) {
-                    logger.warn("Error handling DateTime: {}", e.getMessage());
+                    log.warn("Error handling DateTime: {}", e.getMessage());
                     return value.toString();
                 }
             }
@@ -123,7 +122,7 @@ public class CacheableDocumentDTO implements Serializable {
                 try {
                     return ((lotus.domino.Name) value).getCommon();
                 } catch (NotesException e) {
-                    logger.warn("Error handling Name: {}", e.getMessage());
+                    log.warn("Error handling Name: {}", e.getMessage());
                     return value.toString();
                 }
             }
@@ -138,33 +137,8 @@ public class CacheableDocumentDTO implements Serializable {
             // For everything else, use toString
             return value.toString();
         } catch (Exception e) {
-            logger.warn("Error cleaning value: {}", e.getMessage());
+            log.warn("Error cleaning value: {}", e.getMessage());
             return null;
         }
-    }
-
-    // Getters and setters
-    public String getUnid() {
-        return unid;
-    }
-
-    public void setUnid(String unid) {
-        this.unid = unid;
-    }
-
-    public String getForm() {
-        return form;
-    }
-
-    public void setForm(String form) {
-        this.form = form;
-    }
-
-    public Map<String, Object> getFields() {
-        return cleanFields;
-    }
-
-    public void setFields(Map<String, Object> fields) {
-        this.cleanFields = fields;
     }
 }

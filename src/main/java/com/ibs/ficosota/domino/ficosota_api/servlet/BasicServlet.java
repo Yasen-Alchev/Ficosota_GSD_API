@@ -146,7 +146,7 @@ public class BasicServlet {
             List<Map<String, String>> result = documents.stream()
                     .map(dto -> {
                         Map<String, String> stringMap = new HashMap<>();
-                        dto.getFields().forEach((key, value) ->
+                        dto.getCleanFields().forEach((key, value) ->
                                 stringMap.put(key, value != null ? value.toString() : ""));
                         return stringMap;
                     })
@@ -209,7 +209,7 @@ public class BasicServlet {
 
             // Convert CacheableDocumentDTO to Map for response
             List<Map<String, Object>> result = reports.stream()
-                    .map(dto -> dto.getFields())
+                    .map(dto -> dto.getCleanFields())
                     .collect(Collectors.toList());
 
             return ResponseEntity.ok(result);

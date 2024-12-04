@@ -1,24 +1,18 @@
 package com.ibs.ficosota.domino.ficosota_api.config;
 
 import com.fasterxml.jackson.annotation.JsonAutoDetect;
-import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import com.fasterxml.jackson.annotation.PropertyAccessor;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.databind.jsontype.BasicPolymorphicTypeValidator;
-import com.fasterxml.jackson.databind.jsontype.PolymorphicTypeValidator;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.pool2.impl.GenericObjectPoolConfig;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.autoconfigure.cache.RedisCacheManagerBuilderCustomizer;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.CachingConfigurerSupport;
 import org.springframework.cache.annotation.EnableCaching;
 import org.springframework.cache.interceptor.CacheErrorHandler;
-import org.springframework.cache.interceptor.KeyGenerator;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.cache.RedisCacheConfiguration;
@@ -28,7 +22,6 @@ import org.springframework.data.redis.connection.RedisStandaloneConfiguration;
 import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
 import org.springframework.data.redis.connection.lettuce.LettucePoolingClientConfiguration;
 import org.springframework.data.redis.core.RedisTemplate;
-import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.serializer.*;
 
 import java.time.Duration;
@@ -38,11 +31,10 @@ import java.time.Duration;
  * Provides beans and settings for Redis connection, serialization, and cache management.
  * Extends CachingConfigurerSupport to override default cache configurations.
  */
+@Slf4j
 @Configuration
 @EnableCaching
 public class RedisConfig extends CachingConfigurerSupport {
-
-    private static final Logger logger = LoggerFactory.getLogger(RedisConfig.class);  // Add this
 
     @Value("${spring.redis.host:localhost}")
     private String redisHost;
@@ -214,21 +206,21 @@ public class RedisConfig extends CachingConfigurerSupport {
         rcm.initializeCaches();
 
         // Add verification logging
-        logger.info("Cache manager created with configuration: {}", cacheConfiguration());
-        logger.info("Available caches: {}", rcm.getCacheNames());
+        log.info("Cache manager created with configuration: {}", cacheConfiguration());
+        log.info("Available caches: {}", rcm.getCacheNames());
 
         // Verify Redis connection
         try {
             connectionFactory.getConnection().ping();  // Use connectionFactory directly instead of redisTemplate
-            logger.info("Successfully connected to Redis");
+            log.info("Successfully connected to Redis");
         } catch (Exception e) {
-            logger.error("Failed to connect to Redis: {}", e.getMessage());
+            log.error("Failed to connect to Redis: {}", e.getMessage());
         }
 
         // Log cache settings
-        logger.info("Cache TTL: {}", cacheConfiguration().getTtl());
-        logger.info("Cache prefix: {}", cacheConfiguration().getKeyPrefixFor("documentCache"));
-        logger.info("Allow null values: {}", !cacheConfiguration().getAllowCacheNullValues());
+        log.info("Cache TTL: {}", cacheConfiguration().getTtl());
+        log.info("Cache prefix: {}", cacheConfiguration().getKeyPrefixFor("documentCache"));
+        log.info("Allow null values: {}", !cacheConfiguration().getAllowCacheNullValues());
 
         return rcm;
     }

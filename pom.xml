@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+		 xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
 	<modelVersion>4.0.0</modelVersion>
 
+	<!-- Spring Boot Parent POM - provides dependency management for Spring Boot components -->
 	<parent>
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
@@ -10,21 +11,21 @@
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
 
+	<!-- Project Identification -->
 	<groupId>com.ibs.ficosota.domino</groupId>
 	<artifactId>ficosota-api</artifactId>
 	<version>1.0.0-SNAPSHOT</version>
 	<name>Ficosota API</name>
 	<description>Spring Boot Application with exposed API for Ficosota GSD</description>
 
+	<!-- Project Metadata - To be filled with appropriate values -->
 	<url/>
 	<licenses>
 		<license/>
 	</licenses>
-
 	<developers>
 		<developer/>
 	</developers>
-
 	<scm>
 		<connection/>
 		<developerConnection/>
@@ -32,13 +33,25 @@
 		<url/>
 	</scm>
 
+	<!-- Global Properties -->
 	<properties>
+		<!-- Core Settings -->
 		<java.version>17</java.version>
+		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+		<project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+
+		<!-- Third-party Dependency Versions -->
 		<spring-cloud.version>2023.0.0</spring-cloud.version>
+		<lombok.version>1.18.30</lombok.version>
+		<jackson.version>2.14.0</jackson.version>
+		<junit.version>5.8.2</junit.version>
+		<slf4j.version>2.0.9</slf4j.version>
 	</properties>
 
+	<!-- Dependency Management - Defines versions for child dependencies -->
 	<dependencyManagement>
 		<dependencies>
+			<!-- Spring Cloud Dependencies - Required for using .env file for both docker and local development -->
 			<dependency>
 				<groupId>org.springframework.cloud</groupId>
 				<artifactId>spring-cloud-dependencies</artifactId>
@@ -50,143 +63,93 @@
 	</dependencyManagement>
 
 	<dependencies>
-		<!-- Jakarta XML WS API -->
-		<dependency>
-			<groupId>jakarta.xml.ws</groupId>
-			<artifactId>jakarta.xml.ws-api</artifactId>
-			<version>3.0.0</version>
-		</dependency>
-		<dependency>
-			<groupId>com.sun.xml.ws</groupId>
-			<artifactId>jaxws-rt</artifactId>
-			<version>3.0.0</version>
-			<scope>runtime</scope>
-		</dependency>
-
-		<dependency>
-			<groupId>org.junit.jupiter</groupId>
-			<artifactId>junit-jupiter</artifactId>
-			<version>5.8.2</version>
-			<scope>test</scope>
-		</dependency>
+		<!-- Core Spring Boot Dependencies - Essential for web application and AOP functionality -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter</artifactId>
 		</dependency>
-
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-web</artifactId>
 		</dependency>
-
-		<dependency>
-			<groupId>org.springframework.boot</groupId>
-			<artifactId>spring-boot-starter-websocket</artifactId>
-		</dependency>
-
-
-		<dependency>
-			<groupId>org.springframework.boot</groupId>
-			<artifactId>spring-boot-starter-test</artifactId>
-			<scope>test</scope>
-		</dependency>
-
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-aop</artifactId>
 		</dependency>
 
+		<!-- Testing Framework Dependencies -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.junit.jupiter</groupId>
+			<artifactId>junit-jupiter</artifactId>
+			<version>${junit.version}</version>
+			<scope>test</scope>
+		</dependency>
+
+		<!-- Custom Domino Integration Library - Our core integration with HCL Domino -->
 		<dependency>
 			<groupId>com.ibs</groupId>
 			<artifactId>ficosota_domino_dev</artifactId>
 			<version>1.0.0</version>
 		</dependency>
 
+		<!-- Development Tools -->
+		<dependency>
+			<groupId>org.projectlombok</groupId>
+			<artifactId>lombok</artifactId>
+			<version>${lombok.version}</version>
+			<scope>provided</scope>
+		</dependency>
 
-<!--		&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;-->
+		<!-- Logging Framework -->
+		<dependency>
+			<groupId>org.slf4j</groupId>
+			<artifactId>slf4j-api</artifactId>
+			<version>${slf4j.version}</version>
+		</dependency>
 
-		<!-- Spring Boot Redis -->
+		<!-- Caching Infrastructure - Redis integration for performance optimization -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-cache</artifactId>
+		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-data-redis</artifactId>
 		</dependency>
-
-		<!-- Apache Commons Pool for connection pooling -->
 		<dependency>
 			<groupId>org.apache.commons</groupId>
 			<artifactId>commons-pool2</artifactId>
 		</dependency>
 
-		<!-- Lombok -->
-		<dependency>
-			<groupId>org.projectlombok</groupId>
-			<artifactId>lombok</artifactId>
-			<version>1.18.30</version>
-			<scope>provided</scope>
-		</dependency>
-
-		<!-- SLF4J API -->
-		<dependency>
-			<groupId>org.slf4j</groupId>
-			<artifactId>slf4j-api</artifactId>
-			<version>2.0.9</version>
-		</dependency>
-
-		<dependency>
-			<groupId>org.json</groupId>
-			<artifactId>json</artifactId>
-			<version>20231013</version>
-		</dependency>
-
-		<!-- Micrometer core dependency -->
-		<dependency>
-			<groupId>io.micrometer</groupId>
-			<artifactId>micrometer-core</artifactId>
-			<version>${micrometer.version}</version>
-		</dependency>
-
-		<!-- Spring Boot Actuator for exposing metrics -->
-		<dependency>
-			<groupId>org.springframework.boot</groupId>
-			<artifactId>spring-boot-starter-actuator</artifactId>
-		</dependency>
-
-		<dependency>
-			<groupId>org.springframework.boot</groupId>
-			<artifactId>spring-boot-starter-cache</artifactId>
-			<version>3.1.5</version>
-		</dependency>
-
-		<dependency>
-			<groupId>org.springframework.boot</groupId>
-			<artifactId>spring-boot-starter-data-redis</artifactId>
-			<version>3.1.5</version>
-		</dependency>
-
+		<!-- JSON Processing - For handling JSON data structures -->
 		<dependency>
 			<groupId>com.fasterxml.jackson.core</groupId>
 			<artifactId>jackson-databind</artifactId>
-			<version>2.14.0</version>  <!-- Use the version compatible with your Spring Boot version -->
+			<version>${jackson.version}</version>
 		</dependency>
 
+		<!-- Environment Configuration - Enables unified environment configuration for both Docker and local development -->
 		<dependency>
 			<groupId>org.springframework.cloud</groupId>
 			<artifactId>spring-cloud-starter-config</artifactId>
 		</dependency>
-
 	</dependencies>
 
 	<build>
 		<plugins>
-
-			<!-- Maven wrapper-->
+			<!-- Maven Wrapper - Provides platform-independent build script -->
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-wrapper-plugin</artifactId>
 				<version>3.2.0</version>
 			</plugin>
 
-			<!-- Dependency tree mapper if needed -->
+			<!-- Dependency Tree Mapper - Visualizes project dependencies when enabled -->
 <!--			<plugin>-->
 <!--				<groupId>org.apache.maven.plugins</groupId>-->
 <!--				<artifactId>maven-dependency-plugin</artifactId>-->
@@ -201,7 +164,7 @@
 <!--				</executions>-->
 <!--			</plugin>-->
 
-			<!-- Package the whole app to jar -->
+			<!-- Spring Boot Maven Plugin - Packages the application as an executable JAR -->
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
@@ -218,7 +181,7 @@
 				</executions>
 			</plugin>
 
-			<!-- Install the local jars to the local maven repo -->
+			<!-- Local JAR Installation - Installs custom Domino integration library to local Maven repository -->
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-install-plugin</artifactId>
@@ -242,6 +205,7 @@
 				</executions>
 			</plugin>
 
+			<!-- Test Configuration - Configures test execution with necessary runtime paths -->
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-surefire-plugin</artifactId>
@@ -250,7 +214,6 @@
 					<argLine>-Djava.library.path=${project.basedir}/DLL</argLine>
 				</configuration>
 			</plugin>
-
 		</plugins>
 	</build>
 

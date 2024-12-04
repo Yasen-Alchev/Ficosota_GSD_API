@@ -1,7 +1,7 @@
 package com.ibs.ficosota.domino.ficosota_api.config;
 
+import lombok.Data;
 import org.springframework.beans.factory.annotation.Value;
-
 import org.springframework.context.annotation.Configuration;
 import jakarta.annotation.PostConstruct;
 import org.springframework.stereotype.Component;
@@ -9,6 +9,7 @@ import org.springframework.stereotype.Component;
 
 @Configuration
 @Component
+@Data
 public class EnvironmentConfig
 {
     @Value("${domino.db.name}")
@@ -38,53 +39,5 @@ public class EnvironmentConfig
         System.out.println("notesDir: " + notesDir);
         System.out.println("notesIni: " + notesIni);
         System.out.println("notesData: " + notesData);
-    }
-
-    public String getDbName() {
-        return dbName;
-    }
-
-    public void setDbName(String dbName) {
-        this.dbName = dbName;
-    }
-
-    public String getServerName() {
-        return serverName;
-    }
-
-    public void setServerName(String serverName) {
-        this.serverName = serverName;
-    }
-
-    public String getPassword() {
-        return password;
-    }
-
-    public void setPassword(String password) {
-        this.password = password;
-    }
-
-    public String getNotesDir() {
-        return notesDir;
-    }
-
-    public void setNotesDir(String notesDir) {
-        this.notesDir = notesDir;
-    }
-
-    public String getNotesIni() {
-        return notesIni;
-    }
-
-    public void setNotesIni(String notesIni) {
-        this.notesIni = notesIni;
-    }
-
-    public String getNotesData() {
-        return notesData;
-    }
-
-    public void setNotesData(String notesData) {
-        this.notesData = notesData;
     }
 }
