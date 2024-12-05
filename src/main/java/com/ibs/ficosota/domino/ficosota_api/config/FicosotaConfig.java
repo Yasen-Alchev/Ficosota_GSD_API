@@ -7,13 +7,15 @@ import com.ibs.service.DominoService;
 import com.ibs.session.DominoSessionManager;
 import com.ibs.util.DominoConfigurator;
 import jakarta.annotation.PreDestroy;
-import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import lotus.domino.Session;
 import lotus.domino.NotesException;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.DependsOn;
+import org.springframework.context.annotation.Scope;
+import org.springframework.web.context.WebApplicationContext;
+import org.springframework.context.annotation.ScopedProxyMode;
 
 import java.io.IOException;
 import java.security.InvalidParameterException;
@@ -54,15 +56,17 @@ public class FicosotaConfig {
     }
 
     @Bean
+    @Scope("prototype")
     public DominoSessionManager dominoSessionManager(EnvironmentConfig envConfig) throws NotesException {
         String password = envConfig.getPassword();
         if (password == null || password.isBlank()) {
             throw new InvalidParameterException("Password is empty!");
         }
-        return DominoSessionManager.getInstance(password);
+        return new DominoSessionManager(password);
     }
 
     @Bean
+    @Scope(value = WebApplicationContext.SCOPE_REQUEST, proxyMode = ScopedProxyMode.TARGET_CLASS)
     public DominoService dominoService(DominoSessionManager dominoSessionManager, EnvironmentConfig envConfig) throws NotesException, DominoException {
         Session session = dominoSessionManager.getSession();
         return new DominoService(new DominoDAO(session, envConfig.getServerName(), envConfig.getDbName()));
@@ -95,3 +99,4 @@ public class FicosotaConfig {
         }
     }
 }
+

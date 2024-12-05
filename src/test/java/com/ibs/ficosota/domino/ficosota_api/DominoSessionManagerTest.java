@@ -34,7 +34,7 @@ public class DominoSessionManagerTest {
             // Must call the constructor of DominoConfigurator to initialize the system properties on the project and update the notes.ini file
             new DominoConfigurator(notesDir,"serverName", dominoPassword,"dbName");
 
-            sessionManager = DominoSessionManager.getInstance(dominoPassword);
+            sessionManager = new DominoSessionManager(dominoPassword);
             assertNotNull(sessionManager, "DominoSessionManager should not be null after initialization.");
         } catch (NotesException e) {
             fail("Failed to initialize DominoSessionManager: " + e.getMessage());

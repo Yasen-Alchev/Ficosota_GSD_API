@@ -3,8 +3,7 @@ package com.ibs.ficosota.domino.ficosota_api.cache;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ibs.dto.DocumentDTO;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
@@ -12,10 +11,10 @@ import org.springframework.stereotype.Component;
 import java.time.Duration;
 import java.util.*;
 
+@Slf4j
 @Component
 public class DominoRedisCache {
 
-    private static final Logger logger = LoggerFactory.getLogger(DominoRedisCache.class);
     private final StringRedisTemplate redisTemplate;
     private final ObjectMapper objectMapper;
     private static final String DOCUMENT_KEY_PREFIX = "domino:doc:";
@@ -67,9 +66,9 @@ public class DominoRedisCache {
             CacheableDocument cacheDoc = CacheableDocument.fromDocumentDTO(document);
             String json = objectMapper.writeValueAsString(cacheDoc);
             redisTemplate.opsForValue().set(key, json, CACHE_DURATION);
-            logger.debug("Cached document with UNID: {}", document.getUnid());
+            log.debug("Cached document with UNID: {}", document.getUnid());
         } catch (Exception e) {
-            logger.error("Error caching document: {}", e.getMessage());
+            log.error("Error caching document: {}", e.getMessage());
         }
     }
 
@@ -84,9 +83,9 @@ public class DominoRedisCache {
 
             String json = objectMapper.writeValueAsString(cacheDocs);
             redisTemplate.opsForValue().set(ALL_DOCUMENTS_KEY, json, CACHE_DURATION);
-            logger.debug("Cached {} documents", documents.size());
+            log.debug("Cached {} documents", documents.size());
         } catch (Exception e) {
-            logger.error("Error caching all documents: {}", e.getMessage());
+            log.error("Error caching all documents: {}", e.getMessage());
         }
     }
 
@@ -100,7 +99,7 @@ public class DominoRedisCache {
             }
             return Optional.empty();
         } catch (Exception e) {
-            logger.error("Error retrieving document from cache: {}", e.getMessage());
+            log.error("Error retrieving document from cache: {}", e.getMessage());
             return Optional.empty();
         }
     }
@@ -120,7 +119,7 @@ public class DominoRedisCache {
             }
             return Optional.empty();
         } catch (Exception e) {
-            logger.error("Error retrieving all documents from cache: {}", e.getMessage());
+            log.error("Error retrieving all documents from cache: {}", e.getMessage());
             return Optional.empty();
         }
     }
@@ -132,9 +131,9 @@ public class DominoRedisCache {
                 redisTemplate.delete(keys);
             }
             redisTemplate.delete(ALL_DOCUMENTS_KEY);
-            logger.info("Cache cleared");
+            log.info("Cache cleared");
         } catch (Exception e) {
-            logger.error("Error clearing cache: {}", e.getMessage());
+            log.error("Error clearing cache: {}", e.getMessage());
         }
     }
 
@@ -148,7 +147,7 @@ public class DominoRedisCache {
 
             return testValue.equals(retrieved);
         } catch (Exception e) {
-            logger.error("Redis health check failed: {}", e.getMessage());
+            log.error("Redis health check failed: {}", e.getMessage());
             return false;
         }
     }

@@ -1,12 +1,10 @@
 package com.ibs.ficosota.domino.ficosota_api.servlet;
 import com.ibs.dto.DocumentDTO;
-import com.ibs.ficosota.domino.ficosota_api.cache.DominoRedisCache;
 import com.ibs.ficosota.domino.ficosota_api.model.CacheableDocumentDTO;
 import com.ibs.ficosota.domino.ficosota_api.service.DominoRequestService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.CacheEvict;
-import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -21,15 +19,13 @@ import java.util.stream.Collectors;
 @RequestMapping(path = "/api/v1/ficosota", produces = "application/json")
 public class DominoRestApi {
 
-    @Autowired
-    private RedisTemplate<String, Object> redisTemplate;
+    // Test user created for testing purposes only - will be deleted after the class functionality is tested anc completed. No LDAP or accounts were implemented yet in the website - that is why we use this user.
+    private final String userId = "6c60e4ef-c9ce-4bfa-91ab-4e028382f50f";
 
-    private final DominoRedisCache dominoRedisCache;
     private final DominoRequestService dominoRequestService;
 
     @Autowired
-    public DominoRestApi(DominoRedisCache dominoRedisCache, DominoRequestService dominoRequestService) {
-        this.dominoRedisCache = dominoRedisCache;
+    public DominoRestApi(DominoRequestService dominoRequestService) {
         this.dominoRequestService = dominoRequestService;
     }
 
@@ -86,7 +82,7 @@ public class DominoRestApi {
     @GetMapping("/myRequests")
     public ResponseEntity<List<CacheableDocumentDTO>> getMyRequests() {
         try {
-            List<CacheableDocumentDTO> myRequests = dominoRequestService.getMyRequests();
+            List<CacheableDocumentDTO> myRequests = dominoRequestService.getMyRequests(userId);
             return ResponseEntity.ok(myRequests);
         }
         catch (Exception e) {
@@ -98,7 +94,7 @@ public class DominoRestApi {
     @GetMapping("/requestsForMe")
     public ResponseEntity<List<CacheableDocumentDTO>> getRequestsForMe() {
         try {
-            List<CacheableDocumentDTO> requestsForMe = dominoRequestService.getRequestsForMe();
+            List<CacheableDocumentDTO> requestsForMe = dominoRequestService.getRequestsForMe(userId);
             return ResponseEntity.ok(requestsForMe);
         }
         catch (Exception e) {
@@ -110,7 +106,7 @@ public class DominoRestApi {
     @GetMapping("/requestsFromMe")
     public ResponseEntity<List<CacheableDocumentDTO>> getRequestsFromMe() {
         try {
-            List<CacheableDocumentDTO> requestsFromMe = dominoRequestService.getRequestsFromMe();
+            List<CacheableDocumentDTO> requestsFromMe = dominoRequestService.getRequestsFromMe(userId);
             return ResponseEntity.ok(requestsFromMe);
         }
         catch (Exception e) {
@@ -285,49 +281,25 @@ public class DominoRestApi {
     }, allEntries = true)
     public ResponseEntity<String> cleanupCache() {
         try {
-            // Clear all keys
-            Set<String> keys = redisTemplate.keys("*");
-            if (keys != null && !keys.isEmpty()) {
-                redisTemplate.delete(keys);
-                log.info("Cleared {} keys from Redis", keys.size());
-            }
-            return ResponseEntity.ok("Redis cache completely cleared");
-        }
-        catch (Exception e) {
-            log.error("Error clearing cache", e);
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("Error clearing cache: " + e.getMessage());
-        }
-    }
-
-    @GetMapping("/cache/clear")
-    @CacheEvict(value = "allDocuments", allEntries = true)
-    public ResponseEntity<String> clearCache() {
-        try {
-            dominoRedisCache.clearCache();
-            return ResponseEntity.ok("Cache cleared successfully");
+            dominoRequestService.clearAllCaches();
+            return ResponseEntity.ok("All caches cleared successfully");
         } catch (Exception e) {
+            log.error("Error clearing caches", e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("Error clearing cache: " + e.getMessage());
+                    .body("Error clearing caches: " + e.getMessage());
         }
     }
 
     @GetMapping("/redis/health")
     public ResponseEntity<String> checkRedisHealth() {
-        try {
-            boolean isHealthy = dominoRedisCache.isRedisAlive();
-            if (isHealthy) {
-                return ResponseEntity.ok("Redis is connected and working properly");
-            } else {
-                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                        .body("Redis test failed: value mismatch");
-            }
-        } catch (Exception e) {
-            log.error("Redis health check failed", e);
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("Redis connection failed: " + e.getMessage());
+        boolean isHealthy = dominoRequestService.checkRedisHealth();
+        if (isHealthy) {
+            return ResponseEntity.ok("Redis is connected and working properly");
         }
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body("Redis connection failed");
     }
+
 
 
 }

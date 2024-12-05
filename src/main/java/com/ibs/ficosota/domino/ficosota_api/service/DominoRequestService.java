@@ -5,122 +5,120 @@ import com.ibs.dto.DocumentDTO;
 import com.ibs.dto.IDocumentDTO;
 import com.ibs.exception.DominoException;
 import com.ibs.ficosota.domino.ficosota_api.aspect.annotation.SkipServiceAspectLock;
+import com.ibs.ficosota.domino.ficosota_api.concurrent.ConcurrentDocumentProcessor;
 import com.ibs.ficosota.domino.ficosota_api.enums.CacheOperation;
 import com.ibs.ficosota.domino.ficosota_api.model.CacheableDocumentDTO;
 import lombok.extern.slf4j.Slf4j;
 import lotus.domino.Document;
 import lotus.domino.NotesException;
+import lotus.domino.NotesThread;
 import org.apache.catalina.connector.ClientAbortException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
 public class DominoRequestService {
 
     private final DominoController dominoController;
-    private final CacheManager cacheManager;  // Add this field
+    private final CacheManager cacheManager;
+    private final ConcurrentDocumentProcessor documentProcessor;
 
     @Autowired
-    public DominoRequestService(DominoController dominoController, CacheManager cacheManager) {
+    public DominoRequestService(DominoController dominoController, CacheManager cacheManager, ConcurrentDocumentProcessor documentProcessor) {
         this.dominoController = dominoController;
         this.cacheManager = cacheManager;
+        this.documentProcessor = documentProcessor;
     }
 
     @Cacheable(value = "requestsCache", key = "'all_requests'", unless = "#result.isEmpty()")
-    public List<Map<String, String>> getRequests() throws ClientAbortException, NotesException, DominoException {
+    public List<Map<String, String>> getRequests() throws Exception {
         log.debug("Cache miss - Fetching requests from Domino");
         List<Document> documents = dominoController.getDocumentsFromView("AllRequests");
-        List<Map<String, String>> result = new ArrayList<>(documents.size());
 
-        for (Document doc : documents) {
-            try {
-                Map<String, String> docMap = new HashMap<>();
-                Vector<?> items = doc.getItems();
+        return documentProcessor.processDocuments(
+                "getRequests-" + UUID.randomUUID(),
+                documents,
+                doc -> {
+                    try {
+                        Map<String, String> docMap = new HashMap<>();
+                        Vector<?> items = doc.getItems();
 
-                for (Object item : items) {
-                    String itemName = item.toString();
-                    docMap.put(itemName, doc.getItemValue(itemName).toString());
+                        for (Object item : items) {
+                            String itemName = item.toString();
+                            docMap.put(itemName, doc.getItemValue(itemName).toString());
+                        }
+                        return docMap;
+                    } finally {
+                        doc.recycle();
+                    }
                 }
-
-                result.add(docMap);
-            } catch (NotesException e) {
-                log.error("Error processing document: {}", e.getMessage());
-            } finally {
-               recycleDocument(doc);
-            }
-        }
-        log.debug("Retrieved {} requests from Domino", result.size());
-        return result;
+        );
     }
 
 
+
     @Cacheable(value = "documentCache", key = "'all_documents'")
-    public List<CacheableDocumentDTO> getAllDocuments() throws NotesException, DominoException, ClientAbortException {
+    public List<CacheableDocumentDTO> getAllDocuments() throws Exception {
         log.info("Cache MISS - Fetching from Domino");
         List<Document> documents = dominoController.getAllDocuments();
         return processDocuments(documents);
     }
 
     @Cacheable(value = "documentsByUnidCache", key = "#unids", unless = "#result.isEmpty()")
-    public List<CacheableDocumentDTO> getDocumentsByUnids(List<String> unids) throws NotesException, ClientAbortException {
+    public List<CacheableDocumentDTO> getDocumentsByUnids(List<String> unids) throws Exception {
         log.debug("Cache miss - Fetching {} documents from Domino", unids.size());
         List<Document> documents = dominoController.getDocumentsByUnids(unids);
         return processDocuments(documents);
     }
 
     @Cacheable(value = "documentCache", key = "#docId", unless = "#result == null")
-    public CacheableDocumentDTO getDocument(String docId) throws NotesException, ClientAbortException {
+    public CacheableDocumentDTO getDocument(String docId) throws Exception {
         log.debug("Cache miss - Fetching document from Domino: {}", docId);
         Document document = dominoController.getDocument(docId);
         return processDocument(document);
     }
 
     @Cacheable(value = "reportsCache", key = "'all_reports'", unless = "#result.isEmpty()")
-    public List<CacheableDocumentDTO> getReports() throws NotesException, DominoException, ClientAbortException {
+    public List<CacheableDocumentDTO> getReports() throws Exception {
         log.debug("Cache miss - Fetching reports from Domino");
         List<Document> documents = dominoController.getDocumentsFromView("AllReports");
         return processDocuments(documents);
     }
 
-    public List<CacheableDocumentDTO> getChangedDocuments(Date since) throws ClientAbortException, NotesException, DominoException {
+    public List<CacheableDocumentDTO> getChangedDocuments(Date since) throws Exception {
         log.debug("Fetching documents modified since: {}", since);
-        List<CacheableDocumentDTO> result = new ArrayList<>();
-
         List<Document> documents = dominoController.getChangedDocuments(since);
         log.info("Found {} changed documents", documents.size());
 
-        for (Document doc : documents) {
-            try {
-                CacheableDocumentDTO cacheableDto = CacheableDocumentDTO.fromDocument(doc);
-                result.add(cacheableDto);
+        List<CacheableDocumentDTO> result = processDocuments(documents);
 
-                // Update individual document cache
-                Cache documentCache = cacheManager.getCache("documentCache");
-                if (documentCache != null) {
-                    documentCache.put(doc.getUniversalID(), cacheableDto);
-                    log.debug("Updated cache for document: {}", doc.getUniversalID());
-                }
-            } catch (Exception e) {
-                log.warn("Error processing changed document: {}", e.getMessage());
-            }
-            recycleDocument(doc);
-        }
-
-        // If we have changes, update the all_documents cache
+        // Update individual document cache and main cache
         if (!result.isEmpty()) {
+            Cache documentCache = cacheManager.getCache("documentCache");
+            if (documentCache != null) {
+                result.forEach(dto -> {
+                    documentCache.put(dto.getUnid(), dto);
+                    log.debug("Updated cache for document: {}", dto.getUnid());
+                });
+            }
             updateMainCache(result);
         }
 
         return result;
     }
 
-    public String createDocument(DocumentDTO documentDTO) throws NotesException, ClientAbortException {
+
+    public String createDocument(DocumentDTO documentDTO) throws Exception {
         String newUnid = dominoController.createDocument(documentDTO);
         if (newUnid != null) {
 
@@ -164,7 +162,7 @@ public class DominoRequestService {
         }
     }
 
-    public boolean updateDocument(String docId, IDocumentDTO documentDTO) throws NotesException, DominoException, ClientAbortException {
+    public boolean updateDocument(String docId, IDocumentDTO documentDTO) throws Exception {
         boolean updated = dominoController.updateDocument(docId, documentDTO);
         if (updated) {
 
@@ -208,35 +206,56 @@ public class DominoRequestService {
     }
 
 
+    @Cacheable(value = "myRequestsCache", key = "'myRequestsById_' + #userId", unless = "#result.isEmpty()")
+    public List<CacheableDocumentDTO> getMyRequestsById(String userId) throws Exception {
+        log.debug("Fetching MyRequestsById documents from Domino");
 
-    @Cacheable(value = "myRequestsCache", key = "'all_myRequests'", unless = "#result.isEmpty()")
-    public List<CacheableDocumentDTO> getMyRequests() throws ClientAbortException, NotesException, DominoException {
-        log.debug("Cache miss - Fetching my requests from Domino");
+        List<Document> requests = dominoController.getDocumentsFromView("MyRequestsById", userId);
+        List<CacheableDocumentDTO> result = processDocuments(requests);
 
-        // Get the current user ID
-        String userId = "6c60e4ef-c9ce-4bfa-91ab-4e028382f50f"; // Replace with actual user ID
-        List<CacheableDocumentDTO> result = new ArrayList<>();
-
-        List<Document> myRequestsDocs = dominoController.getDocumentsFromView("MyRequestsById", userId);
-        List<Document> onBehalfOfDocs = dominoController.getDocumentsFromView("RequestsBySubmittedOnBehalfOf", userId);
-
-        result.addAll(processDocuments(myRequestsDocs));
-        result.addAll(processDocuments(onBehalfOfDocs));
-
-        // Sort the results by UNID in descending order
         result.sort((a, b) -> b.getUnid().compareTo(a.getUnid()));
+        log.debug("Retrieved {} MyRequestsById from Domino", result.size());
 
-        log.debug("Retrieved {} my requests from Domino", result.size());
         return result;
     }
 
-    @Cacheable(value = "requestsForMeCache", key = "'all_requestsForMe'", unless = "#result.isEmpty()")
-    public List<CacheableDocumentDTO> getRequestsForMe() throws ClientAbortException, NotesException, DominoException {
+    @Cacheable(value = "myRequestsCache", key = "'requestsBySubmittedOnBehalfOf_' + #userId", unless = "#result.isEmpty()")
+    public List<CacheableDocumentDTO> getRequestsBySubmittedOnBehalfOf(String userId) throws Exception {
+        log.debug("Fetching RequestsBySubmittedOnBehalfOf documents from Domino");
+
+        List<Document> requests = dominoController.getDocumentsFromView("RequestsBySubmittedOnBehalfOf", userId);
+        List<CacheableDocumentDTO> result = processDocuments(requests);
+
+        result.sort((a, b) -> b.getUnid().compareTo(a.getUnid()));
+        log.debug("Retrieved {} requests submitted on behalf of me from Domino", result.size());
+
+        return result;
+    }
+
+    @Cacheable(value = "myRequestsCache", key = "'all_requests_' + #userId", unless = "#result.isEmpty()")
+    public List<CacheableDocumentDTO> getMyRequests(String userId) throws Exception {
+        log.debug("Cache miss - Fetching my requests from cache");
+
+        // Fetch the cached documents (these will not hit the database again)
+        List<CacheableDocumentDTO> myRequestsById = getMyRequestsById(userId);
+        List<CacheableDocumentDTO> requestsBySubmittedOnBehalfOf = getRequestsBySubmittedOnBehalfOf(userId);
+
+        // Use HashSet to eliminate duplicates and sort the results
+        Set<CacheableDocumentDTO> uniqueRequests = new HashSet<>(myRequestsById);
+        uniqueRequests.addAll(requestsBySubmittedOnBehalfOf);
+
+        List<CacheableDocumentDTO> result = uniqueRequests.stream()
+                .sorted(Comparator.comparing(CacheableDocumentDTO::getUnid).reversed())
+                .collect(Collectors.toList());
+
+        log.debug("Retrieved {} total unique requests", result.size());
+        return result;
+    }
+
+    @Cacheable(value = "requestsForMeCache", key = "'all_requestsForMe_' + #userId", unless = "#result.isEmpty()")
+    public List<CacheableDocumentDTO> getRequestsForMe(String userId) throws Exception {
 
         log.debug("Cache miss - Fetching requests for me from Domino");
-
-        // Use the default user ID
-        String userId = "6c60e4ef-c9ce-4bfa-91ab-4e028382f50f";
 
         List<Document> assignedDocs = dominoController.getDocumentsFromView("RequestsByOwner", userId);
         List<CacheableDocumentDTO> result = processDocuments(assignedDocs);
@@ -247,11 +266,10 @@ public class DominoRequestService {
         return result;
     }
 
-    @Cacheable(value = "requestsFromMeCache", key = "'all_requestsFromMe'", unless = "#result.isEmpty()")
-    public List<CacheableDocumentDTO> getRequestsFromMe() throws ClientAbortException, NotesException, DominoException {
+    @Cacheable(value = "requestsFromMeCache", key = "'all_requestsFromMe_' + #userId", unless = "#result.isEmpty()")
+    public List<CacheableDocumentDTO> getRequestsFromMe(String userId) throws Exception {
 
         log.debug("Cache miss - Fetching requests from me from Domino");
-        String userId = "6c60e4ef-c9ce-4bfa-91ab-4e028382f50f";
 
         List<Document> submittedDocs = dominoController.getDocumentsFromView("RequestsByRequestor", userId);
         List<CacheableDocumentDTO> result = processDocuments(submittedDocs);
@@ -370,46 +388,86 @@ public class DominoRequestService {
         }
     }
 
+    public boolean checkRedisHealth() {
+        try {
+            String testKey = "health_check";
+            String testValue = "test";
+            Cache cache = cacheManager.getCache("documentCache");
 
-    @SkipServiceAspectLock
-    private List<CacheableDocumentDTO> processDocuments(List<Document> documents) {
-        List<CacheableDocumentDTO> cachedDocuments = new ArrayList<>();
-            for (Document doc : documents) {
-                try {
-                    CacheableDocumentDTO dto = CacheableDocumentDTO.fromDocument(doc);
-                    cachedDocuments.add(dto);
-                } catch (Exception e) {
-                    log.warn("Failed to process document: {}", e.getMessage());
-                } finally {
-                    recycleDocument(doc);
-                }
-            }
-            log.info("Successfully processed and cached {} documents", cachedDocuments.size());
-            return cachedDocuments;
-    }
+            if (cache != null) {
+                cache.put(testKey, testValue);
+                String retrieved = cache.get(testKey, String.class);
+                cache.evict(testKey);
 
-    @SkipServiceAspectLock
-    private CacheableDocumentDTO processDocument(Document doc) {
-            try {
-                return CacheableDocumentDTO.fromDocument(doc);
-            } catch (Exception e) {
-                log.warn("Failed to process document: {}", e.getMessage());
-                return null;
-            } finally {
-                recycleDocument(doc);
+                return testValue.equals(retrieved);
             }
-    }
-
-    @SkipServiceAspectLock
-    private void recycleDocument(Document doc) {
-        if (doc != null) {
-            try {
-                doc.recycle();
-            } catch (NotesException e) {
-                log.warn("Error recycling document: {}", e.getMessage());
-            }
+            return false;
+        } catch (Exception e) {
+            log.error("Redis health check failed", e);
+            return false;
         }
     }
+
+    @SkipServiceAspectLock
+    public void clearAllCaches() {
+        Set<String> cacheNames = new HashSet<>(Arrays.asList(
+                "documentCache",
+                "documentsCache",
+                "reportsCache",
+                "requestsCache",
+                "myRequestsCache",
+                "requestsForMeCache",
+                "requestsFromMeCache"
+        ));
+
+        cacheNames.forEach(cacheName -> {
+            Cache cache = cacheManager.getCache(cacheName);
+            if (cache != null) {
+                cache.clear();
+                log.info("Cleared cache: {}", cacheName);
+            }
+        });
+    }
+
+
+    private List<CacheableDocumentDTO> processDocuments(List<Document> documents) throws Exception {
+        String callerMethod = StackWalker.getInstance()
+                .walk(frames -> frames.skip(1).findFirst())
+                .map(StackWalker.StackFrame::getMethodName)
+                .orElse("unknown");
+
+        return documentProcessor.processDocuments(
+                callerMethod,
+                documents,
+                doc -> {
+                    try {
+                        return CacheableDocumentDTO.fromDocument(doc);
+                    } finally {
+                        doc.recycle();
+                    }
+                }
+        );
+    }
+
+    private CacheableDocumentDTO processDocument(Document doc) throws Exception {
+        String callerMethod = StackWalker.getInstance()
+                .walk(frames -> frames.skip(1).findFirst())
+                .map(StackWalker.StackFrame::getMethodName)
+                .orElse("unknown");
+
+        return documentProcessor.processDocuments(
+                callerMethod,
+                Collections.singletonList(doc),
+                document -> {
+                    try {
+                        return CacheableDocumentDTO.fromDocument(document);
+                    } finally {
+                        document.recycle();
+                    }
+                }
+        ).get(0);
+    }
+
 
 }
 

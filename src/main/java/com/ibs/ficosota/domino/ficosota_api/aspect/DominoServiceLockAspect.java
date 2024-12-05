@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
@@ -21,7 +22,6 @@ import java.util.Set;
 public class DominoServiceLockAspect {
 
     private final Set<String> activeRequests = Collections.synchronizedSet(new HashSet<>());
-    private static final Object LOCK = new Object();
 
     @Around("(execution(* com.ibs.ficosota.domino.ficosota_api.service.*.*(..)) || " +
             "@annotation(com.ibs.ficosota.domino.ficosota_api.aspect.annotation.HandleDominoService)) && " +
@@ -30,16 +30,15 @@ public class DominoServiceLockAspect {
         String requestKey = generateRequestKey(joinPoint);
 
         if (!activeRequests.add(requestKey)) {
-            log.info("Request {} is already running", requestKey);
+            log.warn("Duplicate request rejected: {} (already being processed)", requestKey);
             throw new ConcurrentRequestException("This request is already being processed");
         }
 
         try {
-            synchronized (LOCK) {
-                return joinPoint.proceed();
-            }
+            return joinPoint.proceed();
         } finally {
             activeRequests.remove(requestKey);
+            log.debug("Removed request from active set: {}", requestKey);
         }
     }
 
